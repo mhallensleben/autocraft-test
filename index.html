@@ -667,13 +667,48 @@
     renderName(DEFAULT_NAME, true);
 
     // Name input: an empty field falls back to the default name
-    nameInput.addEventListener("input", (e) => {
-      // Limit by user-perceived characters (maxlength would count UTF-16 units); leave IME composition alone
-      if (!e.isComposing) {
-        const parts = splitName(nameInput.value);
-        if (parts.length > MAX_NAME_LENGTH) nameInput.value = parts.slice(0, MAX_NAME_LENGTH).join("");
-      }
+    function renderFromInput() {
       renderName(nameInput.value.trim() || DEFAULT_NAME, false);
+    }
+
+    // Safety net: cut the field back to the limit, keeping the cursor where it was
+    function enforceLimit() {
+      const parts = splitName(nameInput.value);
+      if (parts.length <= MAX_NAME_LENGTH) return;
+      const caret = nameInput.selectionStart;
+      const kept = parts.slice(0, MAX_NAME_LENGTH).join("");
+      nameInput.value = kept;
+      const pos = Math.min(caret, kept.length);
+      nameInput.setSelectionRange(pos, pos);
+    }
+
+    // Limit by user-perceived characters (maxlength would count UTF-16 units): refuse or trim
+    // the inserted text so the existing name is never cut off and the cursor stays in place
+    nameInput.addEventListener("beforeinput", (e) => {
+      if (e.isComposing || !e.inputType.startsWith("insert") || e.inputType === "insertCompositionText") return;
+      const text = e.data ?? (e.dataTransfer ? e.dataTransfer.getData("text/plain") : null);
+      if (!text) return;
+      const start = nameInput.selectionStart;
+      const end = nameInput.selectionEnd;
+      const kept = splitName(nameInput.value.slice(0, start) + nameInput.value.slice(end)).length;
+      const room = Math.max(MAX_NAME_LENGTH - kept, 0);
+      const inserted = splitName(text);
+      if (inserted.length <= room) return;
+      e.preventDefault();
+      const trimmed = inserted.slice(0, room).join("");
+      if (trimmed) {
+        nameInput.setRangeText(trimmed, start, end, "end");
+        renderFromInput();
+      }
+    });
+    nameInput.addEventListener("input", (e) => {
+      if (!e.isComposing) enforceLimit();
+      renderFromInput();
+    });
+    // The input event that commits composed text still reports isComposing, so limit it here
+    nameInput.addEventListener("compositionend", () => {
+      enforceLimit();
+      renderFromInput();
     });
     // Clicking or typing in the field must not trigger the page-wide click burst
     nameInput.addEventListener("click", (e) => e.stopPropagation());
