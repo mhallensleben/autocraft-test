@@ -405,6 +405,99 @@
       100% { filter: hue-rotate(360deg) drop-shadow(0 0 18px var(--glow-color)); }
     }
 
+    .word.mode-float .letter {
+      animation: floatAnim 4.2s ease-in-out infinite, shimmer 6s ease infinite;
+      animation-delay: calc(var(--i) * -0.37s), calc(var(--i) * 0.12s);
+    }
+
+    @keyframes floatAnim {
+      0%, 100% {
+        transform: translate(0, 0) rotateZ(0deg);
+        filter: drop-shadow(0 0 12px var(--glow-color));
+      }
+      25% { transform: translate(3px, -14px) rotateZ(-2deg); }
+      50% {
+        transform: translate(0, -22px) rotateZ(1deg);
+        filter: drop-shadow(0 6px 28px var(--glow-color)) drop-shadow(0 0 46px var(--accent-2));
+      }
+      75% { transform: translate(-3px, -10px) rotateZ(2deg); }
+    }
+
+    .word.mode-pulse .letter {
+      animation: pulseBeat 1.4s ease-in-out infinite, shimmer 4s ease infinite;
+      animation-delay: calc(var(--i) * 0.06s), calc(var(--i) * 0.12s);
+    }
+
+    @keyframes pulseBeat {
+      0%, 40%, 100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 14px var(--glow-color));
+      }
+      10% {
+        transform: scale(1.18);
+        filter: drop-shadow(0 0 26px var(--accent-1)) drop-shadow(0 0 48px var(--accent-3));
+      }
+      20% {
+        transform: scale(1.02);
+        filter: drop-shadow(0 0 16px var(--glow-color));
+      }
+      30% {
+        transform: scale(1.12);
+        filter: drop-shadow(0 0 22px var(--accent-1)) drop-shadow(0 0 40px var(--accent-3));
+      }
+    }
+
+    .word.mode-swing .letter {
+      transform-origin: 50% 0%;
+      animation: swingAnim 2.6s ease-in-out infinite, shimmer 5s ease infinite;
+      animation-delay: calc(var(--i) * 0.11s), calc(var(--i) * 0.12s);
+    }
+
+    @keyframes swingAnim {
+      0%, 100% { transform: rotateZ(14deg); }
+      50% { transform: rotateZ(-14deg); }
+    }
+
+    .word.mode-jelly .letter {
+      animation: jellyAnim 1.8s ease-in-out infinite, shimmer 5s ease infinite;
+      animation-delay: calc(var(--i) * 0.08s), calc(var(--i) * 0.12s);
+    }
+
+    @keyframes jellyAnim {
+      0%, 60%, 100% { transform: scale(1, 1); }
+      10% { transform: scale(1.25, 0.75); }
+      20% { transform: scale(0.78, 1.22); }
+      30% { transform: scale(1.14, 0.88); }
+      40% { transform: scale(0.94, 1.06); }
+      50% { transform: scale(1.03, 0.97); }
+    }
+
+    .word.mode-orbit .letter {
+      animation: orbitAnim 2s linear infinite, shimmer 4s ease infinite;
+      animation-delay: calc(var(--i) * -0.17s), calc(var(--i) * 0.12s);
+    }
+
+    @keyframes orbitAnim {
+      0% { transform: rotate(0deg) translateX(6px) rotate(0deg); }
+      100% { transform: rotate(360deg) translateX(6px) rotate(-360deg); }
+    }
+
+    .word.mode-scatter .letter {
+      animation: scatterAnim 4s cubic-bezier(0.65, 0, 0.35, 1) infinite, shimmer 4s ease infinite;
+      animation-delay: calc(var(--i) * 0.05s), calc(var(--i) * 0.12s);
+    }
+
+    @keyframes scatterAnim {
+      0%, 20%, 90%, 100% {
+        transform: translate(0, 0) rotate(0deg) scale(1);
+        opacity: 1;
+      }
+      45%, 60% {
+        transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 0deg)) scale(0.7);
+        opacity: 0.55;
+      }
+    }
+
     /* Subtitle */
     .subtitle {
       margin-top: 8px;
@@ -543,6 +636,12 @@
     <button class="btn" data-mode="neon">Neon</button>
     <button class="btn" data-mode="glitch">Glitch</button>
     <button class="btn" data-mode="bounce">Rainbow</button>
+    <button class="btn" data-mode="float">Float</button>
+    <button class="btn" data-mode="pulse">Pulse</button>
+    <button class="btn" data-mode="swing">Swing</button>
+    <button class="btn" data-mode="jelly">Jelly</button>
+    <button class="btn" data-mode="orbit">Orbit</button>
+    <button class="btn" data-mode="scatter">Scatter</button>
 
     <div class="divider"></div>
 
@@ -572,6 +671,10 @@
       span.className = "letter";
       span.textContent = char;
       span.style.setProperty("--i", index);
+      // Random offsets used by the Scatter mode
+      span.style.setProperty("--dx", `${Math.round((Math.random() - 0.5) * 120)}px`);
+      span.style.setProperty("--dy", `${Math.round((Math.random() - 0.5) * 100)}px`);
+      span.style.setProperty("--rot", `${Math.round((Math.random() - 0.5) * 360)}deg`);
 
       span.addEventListener("click", (e) => {
         e.stopPropagation();
