@@ -232,6 +232,15 @@
       animation: fadeSlideDown 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
+    .word,
+    .reflection {
+      /* Shrinks long names so they fit the viewport width (about 0.75em per letter plus gap) */
+      --letter-size: min(
+        clamp(2.4rem, 7.6vw, 6.8rem),
+        calc(((100vw - 32px) / var(--count, 12) - clamp(2px, 0.7vw, 10px)) / 0.75)
+      );
+    }
+
     .word {
       display: flex;
       flex-wrap: nowrap;
@@ -249,13 +258,19 @@
       animation-delay: calc(var(--i) * 0.065s);
     }
 
+    .letter-wrap.settled {
+      opacity: 1;
+      animation: none;
+    }
+
     .letter {
       display: inline-block;
-      font-size: clamp(2.4rem, 7.6vw, 6.8rem);
+      font-size: var(--letter-size);
       font-weight: 900;
       letter-spacing: 0.02em;
       line-height: 1;
       text-transform: uppercase;
+      white-space: pre;
       cursor: pointer;
       position: relative;
       background: linear-gradient(
@@ -277,7 +292,7 @@
     }
 
     .letter:hover {
-      transform: translateY(-18px) scale(1.24) rotateZ(calc((var(--i) - 5.5) * 2deg)) !important;
+      transform: translateY(-18px) scale(1.24) rotateZ(calc((var(--i) - (var(--count) - 1) / 2) * 2deg)) !important;
       filter: drop-shadow(0 0 32px var(--accent-1)) drop-shadow(0 0 60px var(--accent-3));
     }
 
@@ -332,10 +347,11 @@
     }
 
     .reflection span {
-      font-size: clamp(2.4rem, 7.6vw, 6.8rem);
+      font-size: var(--letter-size);
       font-weight: 900;
       text-transform: uppercase;
       line-height: 1;
+      white-space: pre;
       background: linear-gradient(135deg, var(--accent-1), var(--accent-3));
       -webkit-background-clip: text;
       background-clip: text;
@@ -566,6 +582,33 @@
       box-shadow: 0 0 18px var(--glow-color);
     }
 
+    .name-input {
+      appearance: none;
+      width: 12em;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 8px 13px;
+      border-radius: 12px;
+      user-select: text;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .name-input::placeholder {
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .name-input:focus {
+      outline: 2px solid transparent;
+      border-color: var(--accent-1);
+      box-shadow: 0 0 0 2px var(--accent-1), 0 0 18px var(--glow-color);
+    }
+
     .btn-burst {
       background: rgba(247, 37, 133, 0.22);
       border-color: rgba(247, 37, 133, 0.45);
@@ -636,6 +679,11 @@
   </main>
 
   <nav class="controls" aria-label="Animation controls">
+    <input type="text" class="name-input" id="nameInput" aria-label="Name to display"
+           autocomplete="off" spellcheck="false" />
+
+    <div class="divider"></div>
+
     <button class="btn active" data-mode="wave">Wave</button>
     <button class="btn" data-mode="flip">3D Flip</button>
     <button class="btn" data-mode="neon">Neon</button>
@@ -661,47 +709,118 @@
   </nav>
 
   <script>
-    const NAME = "hallensleben";
+    const DEFAULT_NAME = "hallensleben";
     const wordEl = document.getElementById("word");
     const reflectionEl = document.getElementById("reflection");
     const nameContainer = document.getElementById("nameContainer");
+    const nameInput = document.getElementById("nameInput");
+    const MAX_NAME_LENGTH = 20;
+    nameInput.value = DEFAULT_NAME;
+    nameInput.placeholder = DEFAULT_NAME;
 
-    // Build animated letters
-    [...NAME].forEach((char, index) => {
-      const wrap = document.createElement("span");
-      wrap.className = "letter-wrap";
-      wrap.style.setProperty("--i", index);
+    // Split into user-perceived characters so combining marks and emoji sequences stay together
+    const segmenter = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+    function splitName(name) {
+      return segmenter ? Array.from(segmenter.segment(name), (s) => s.segment) : [...name];
+    }
 
-      const span = document.createElement("span");
-      span.className = "letter";
-      span.textContent = char;
-      span.style.setProperty("--i", index);
-      // Random offsets used by the Scatter mode
-      span.style.setProperty("--dx", `${Math.round((Math.random() - 0.5) * 120)}px`);
-      span.style.setProperty("--dy", `${Math.round((Math.random() - 0.5) * 100)}px`);
-      span.style.setProperty("--rot", `${Math.round((Math.random() - 0.5) * 360)}deg`);
+    // Build animated letters (and their reflection) for the given name
+    // With animate set, the letters play the staggered entrance; otherwise they appear at once
+    function renderName(name, animate) {
+      const chars = splitName(name);
+      wordEl.replaceChildren();
+      reflectionEl.replaceChildren();
+      wordEl.setAttribute("aria-label", name);
+      wordEl.style.setProperty("--count", chars.length);
+      reflectionEl.style.setProperty("--count", chars.length);
 
-      span.addEventListener("click", (e) => {
-        e.stopPropagation();
-        span.classList.remove("pop");
-        void span.offsetWidth;
-        span.classList.add("pop");
-        const rect = span.getBoundingClientRect();
-        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 32);
+      chars.forEach((char, index) => {
+        const wrap = document.createElement("span");
+        wrap.className = "letter-wrap";
+        wrap.style.setProperty("--i", index);
+        if (!animate) wrap.classList.add("settled");
+
+        const span = document.createElement("span");
+        span.className = "letter";
+        span.textContent = char;
+        span.style.setProperty("--i", index);
+        // Random offsets used by the Scatter mode
+        span.style.setProperty("--dx", `${Math.round((Math.random() - 0.5) * 120)}px`);
+        span.style.setProperty("--dy", `${Math.round((Math.random() - 0.5) * 100)}px`);
+        span.style.setProperty("--rot", `${Math.round((Math.random() - 0.5) * 360)}deg`);
+
+        span.addEventListener("click", (e) => {
+          e.stopPropagation();
+          span.classList.remove("pop");
+          void span.offsetWidth;
+          span.classList.add("pop");
+          const rect = span.getBoundingClientRect();
+          spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 32);
+        });
+
+        span.addEventListener("mouseenter", () => {
+          const rect = span.getBoundingClientRect();
+          spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 10);
+        });
+
+        wrap.appendChild(span);
+        wordEl.appendChild(wrap);
+
+        const refSpan = document.createElement("span");
+        refSpan.textContent = char;
+        reflectionEl.appendChild(refSpan);
       });
+    }
 
-      span.addEventListener("mouseenter", () => {
-        const rect = span.getBoundingClientRect();
-        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 10);
-      });
+    renderName(DEFAULT_NAME, true);
 
-      wrap.appendChild(span);
-      wordEl.appendChild(wrap);
+    // Name input: an empty field falls back to the default name
+    function renderFromInput() {
+      renderName(nameInput.value.trim() || DEFAULT_NAME, false);
+    }
 
-      const refSpan = document.createElement("span");
-      refSpan.textContent = char;
-      reflectionEl.appendChild(refSpan);
+    // Safety net: cut the field back to the limit, keeping the cursor where it was
+    function enforceLimit() {
+      const parts = splitName(nameInput.value);
+      if (parts.length <= MAX_NAME_LENGTH) return;
+      const caret = nameInput.selectionStart;
+      const kept = parts.slice(0, MAX_NAME_LENGTH).join("");
+      nameInput.value = kept;
+      const pos = Math.min(caret, kept.length);
+      nameInput.setSelectionRange(pos, pos);
+    }
+
+    // Limit by user-perceived characters (maxlength would count UTF-16 units): refuse or trim
+    // the inserted text so the existing name is never cut off and the cursor stays in place
+    nameInput.addEventListener("beforeinput", (e) => {
+      if (e.isComposing || !e.inputType.startsWith("insert") || e.inputType === "insertCompositionText") return;
+      const text = e.data ?? (e.dataTransfer ? e.dataTransfer.getData("text/plain") : null);
+      if (!text) return;
+      const start = nameInput.selectionStart;
+      const end = nameInput.selectionEnd;
+      const kept = splitName(nameInput.value.slice(0, start) + nameInput.value.slice(end)).length;
+      const room = Math.max(MAX_NAME_LENGTH - kept, 0);
+      const inserted = splitName(text);
+      if (inserted.length <= room) return;
+      e.preventDefault();
+      const trimmed = inserted.slice(0, room).join("");
+      if (trimmed) {
+        nameInput.setRangeText(trimmed, start, end, "end");
+        renderFromInput();
+      }
     });
+    nameInput.addEventListener("input", (e) => {
+      if (!e.isComposing) enforceLimit();
+      renderFromInput();
+    });
+    // The input event that commits composed text still reports isComposing, so limit it here
+    nameInput.addEventListener("compositionend", () => {
+      enforceLimit();
+      renderFromInput();
+    });
+    // Clicking or typing in the field must not trigger the page-wide click burst
+    nameInput.addEventListener("click", (e) => e.stopPropagation());
+    nameInput.addEventListener("keydown", (e) => e.stopPropagation());
 
     // Mode switching
     const modeButtons = document.querySelectorAll(".btn[data-mode]");
