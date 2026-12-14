@@ -278,6 +278,11 @@
 
     .letter:hover {
       transform: translateY(-18px) scale(1.24) rotateZ(calc((var(--i) - 5.5) * 2deg)) !important;
+      filter: drop-shadow(0 0 32px var(--accent-1)) drop-shadow(0 0 60px var(--accent-3));
+    }
+
+    .word.mode-float .letter:hover,
+    .word.mode-pulse .letter:hover {
       filter: drop-shadow(0 0 32px var(--accent-1)) drop-shadow(0 0 60px var(--accent-3)) !important;
     }
 
