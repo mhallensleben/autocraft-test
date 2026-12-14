@@ -278,7 +278,7 @@
 
     .letter:hover {
       transform: translateY(-18px) scale(1.24) rotateZ(calc((var(--i) - 5.5) * 2deg)) !important;
-      filter: drop-shadow(0 0 32px var(--accent-1)) drop-shadow(0 0 60px var(--accent-3));
+      filter: drop-shadow(0 0 32px var(--accent-1)) drop-shadow(0 0 60px var(--accent-3)) !important;
     }
 
     .letter.pop {
@@ -450,7 +450,7 @@
     .word.mode-swing .letter {
       transform-origin: 50% 0%;
       animation: swingAnim 2.6s ease-in-out infinite, shimmer 5s ease infinite;
-      animation-delay: calc(var(--i) * 0.11s), calc(var(--i) * 0.12s);
+      animation-delay: calc(var(--i) * -0.11s), calc(var(--i) * 0.12s);
     }
 
     @keyframes swingAnim {
