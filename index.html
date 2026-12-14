@@ -256,6 +256,7 @@
       letter-spacing: 0.02em;
       line-height: 1;
       text-transform: uppercase;
+      white-space: pre;
       cursor: pointer;
       position: relative;
       background: linear-gradient(
@@ -277,7 +278,7 @@
     }
 
     .letter:hover {
-      transform: translateY(-18px) scale(1.24) rotateZ(calc((var(--i) - 5.5) * 2deg)) !important;
+      transform: translateY(-18px) scale(1.24) rotateZ(calc((var(--i) - (var(--count) - 1) / 2) * 2deg)) !important;
       filter: drop-shadow(0 0 32px var(--accent-1)) drop-shadow(0 0 60px var(--accent-3));
     }
 
@@ -331,6 +332,7 @@
       font-weight: 900;
       text-transform: uppercase;
       line-height: 1;
+      white-space: pre;
       background: linear-gradient(135deg, var(--accent-1), var(--accent-3));
       -webkit-background-clip: text;
       background-clip: text;
@@ -468,6 +470,33 @@
       box-shadow: 0 0 18px var(--glow-color);
     }
 
+    .name-input {
+      appearance: none;
+      width: 12em;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 8px 13px;
+      border-radius: 12px;
+      user-select: text;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .name-input::placeholder {
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .name-input:focus {
+      outline: none;
+      border-color: var(--accent-1);
+      box-shadow: 0 0 0 2px var(--accent-1), 0 0 18px var(--glow-color);
+    }
+
     .btn-burst {
       background: rgba(247, 37, 133, 0.22);
       border-color: rgba(247, 37, 133, 0.45);
@@ -538,6 +567,12 @@
   </main>
 
   <nav class="controls" aria-label="Animation controls">
+    <input type="text" class="name-input" id="nameInput" aria-label="Name to display"
+           value="hallensleben" placeholder="hallensleben" maxlength="20"
+           autocomplete="off" spellcheck="false" />
+
+    <div class="divider"></div>
+
     <button class="btn active" data-mode="wave">Wave</button>
     <button class="btn" data-mode="flip">3D Flip</button>
     <button class="btn" data-mode="neon">Neon</button>
@@ -557,43 +592,62 @@
   </nav>
 
   <script>
-    const NAME = "hallensleben";
+    const DEFAULT_NAME = "hallensleben";
     const wordEl = document.getElementById("word");
     const reflectionEl = document.getElementById("reflection");
     const nameContainer = document.getElementById("nameContainer");
+    const nameInput = document.getElementById("nameInput");
 
-    // Build animated letters
-    [...NAME].forEach((char, index) => {
-      const wrap = document.createElement("span");
-      wrap.className = "letter-wrap";
-      wrap.style.setProperty("--i", index);
+    // Build animated letters (and their reflection) for the given name
+    function renderName(name) {
+      const chars = [...name];
+      wordEl.replaceChildren();
+      reflectionEl.replaceChildren();
+      wordEl.setAttribute("aria-label", name);
+      wordEl.style.setProperty("--count", chars.length);
 
-      const span = document.createElement("span");
-      span.className = "letter";
-      span.textContent = char;
-      span.style.setProperty("--i", index);
+      chars.forEach((char, index) => {
+        const wrap = document.createElement("span");
+        wrap.className = "letter-wrap";
+        wrap.style.setProperty("--i", index);
 
-      span.addEventListener("click", (e) => {
-        e.stopPropagation();
-        span.classList.remove("pop");
-        void span.offsetWidth;
-        span.classList.add("pop");
-        const rect = span.getBoundingClientRect();
-        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 32);
+        const span = document.createElement("span");
+        span.className = "letter";
+        span.textContent = char;
+        span.style.setProperty("--i", index);
+
+        span.addEventListener("click", (e) => {
+          e.stopPropagation();
+          span.classList.remove("pop");
+          void span.offsetWidth;
+          span.classList.add("pop");
+          const rect = span.getBoundingClientRect();
+          spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 32);
+        });
+
+        span.addEventListener("mouseenter", () => {
+          const rect = span.getBoundingClientRect();
+          spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 10);
+        });
+
+        wrap.appendChild(span);
+        wordEl.appendChild(wrap);
+
+        const refSpan = document.createElement("span");
+        refSpan.textContent = char;
+        reflectionEl.appendChild(refSpan);
       });
+    }
 
-      span.addEventListener("mouseenter", () => {
-        const rect = span.getBoundingClientRect();
-        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 10);
-      });
+    renderName(DEFAULT_NAME);
 
-      wrap.appendChild(span);
-      wordEl.appendChild(wrap);
-
-      const refSpan = document.createElement("span");
-      refSpan.textContent = char;
-      reflectionEl.appendChild(refSpan);
+    // Name input: an empty field falls back to the default name
+    nameInput.addEventListener("input", () => {
+      renderName(nameInput.value.trim() || DEFAULT_NAME);
     });
+    // Clicking or typing in the field must not trigger the page-wide click burst
+    nameInput.addEventListener("click", (e) => e.stopPropagation());
+    nameInput.addEventListener("keydown", (e) => e.stopPropagation());
 
     // Mode switching
     const modeButtons = document.querySelectorAll(".btn[data-mode]");
